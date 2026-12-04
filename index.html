@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f5f6">
+  <title>Airport Parcel Scout</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="parcel.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-lockup">
+        <div class="brand-mark" aria-hidden="true">A</div>
+        <div><div class="brand-name">Airport Parcel Scout</div><div class="brand-subtitle">Accessibility and parcel explorer</div></div>
+      </div>
+      <div class="topbar-right">
+        <div class="network-status"><span class="status-dot"></span><span id="service-status">Checking routing engine…</span></div>
+        <a class="report-link" href="README.md" target="_blank" rel="noreferrer">Prototype guide <span aria-hidden="true">↗</span></a>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="sidebar">
+        <div class="sidebar-intro">
+          <div class="eyebrow">RESEARCH MARKETS</div>
+          <h1>Explore airports</h1>
+          <p>Choose an airport to calculate its road access area and cross-reference it with geographic parcels.</p>
+        </div>
+
+        <label class="searchbox" for="airport-search">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input id="airport-search" type="search" placeholder="Search country, city or code…" autocomplete="off">
+          <kbd>/</kbd>
+        </label>
+
+        <div class="filters" role="group" aria-label="Filter airports">
+          <button class="filter-button active" data-filter="all">All <span id="count-all">0</span></button>
+          <button class="filter-button" data-filter="operational">Operational</button>
+          <button class="filter-button" data-filter="projects">Projects</button>
+        </div>
+
+        <div class="airport-list-heading"><span>AIRPORTS AND PROJECTS</span><span id="visible-count">0</span></div>
+        <div class="airport-list" id="airport-list" role="listbox" aria-label="Airports"></div>
+
+        <section class="active-card" id="active-card" aria-live="polite">
+          <div class="active-card-label"><span class="active-pulse"></span> CURRENT SELECTION</div>
+          <div class="active-title" id="active-title">Select an airport</div>
+          <div class="active-meta" id="active-meta">Choose a point from the list or the map.</div>
+          <a class="source-link" id="active-source" href="#" target="_blank" rel="noreferrer" hidden>View location source ↗</a>
+          <div class="precision-note" id="precision-note" hidden></div>
+        </section>
+
+        <section class="iso-controls">
+          <div class="section-heading"><div><span class="step-number">01</span><h2>Car access area</h2></div><span class="engine-pill">VALHALLA</span></div>
+          <p class="section-copy">Define the driving times from the road access to the selected terminal or parking.</p>
+          <div class="time-inputs" aria-label="Minute bands">
+            <label><input class="contour-input" value="15" inputmode="numeric" aria-label="First isochrone in minutes"><span>min</span></label>
+            <label><input class="contour-input" value="30" inputmode="numeric" aria-label="Second isochrone in minutes"><span>min</span></label>
+            <label><input class="contour-input" value="45" inputmode="numeric" aria-label="Third isochrone in minutes"><span>min</span></label>
+            <label><input class="contour-input" value="60" inputmode="numeric" aria-label="Fourth isochrone in minutes"><span>min</span></label>
+          </div>
+          <button class="primary-button" id="calculate-button" disabled><span aria-hidden="true">⌖</span> Calculate isochrones</button>
+          <div class="route-error" id="route-error" role="alert" hidden></div>
+          <div class="route-caption">Estimated time using the OpenStreetMap road network. Does not represent real-time traffic.</div>
+        </section>
+
+        <section class="parcel-import">
+          <div class="section-heading compact"><div><span class="step-number">02</span><h2>Parcel data</h2></div></div>
+          <p class="section-copy">When calculating isochrones, the system queries the adapter available for that country and saves only parcels that touch the lines.</p>
+          <div class="auto-source-status" id="auto-source-status">Querying parcel adapters…</div>
+          <label class="file-button" for="parcel-file"><span aria-hidden="true">＋</span> Import supporting GeoJSON (optional)</label>
+          <input id="parcel-file" type="file" accept=".geojson,.json,application/geo+json,application/json" hidden>
+          <label class="tolerance-control" for="touch-tolerance">Touch tolerance <span><input id="touch-tolerance" type="number" min="0" max="100" step="1" value="10"> m</span></label>
+          <div class="tolerance-help">Slightly widens the line to absorb small misalignments between cartographies. Set 0 m for an exact geometric intersection.</div>
+          <div class="import-status" id="import-status">No parcels loaded</div>
+          <div class="source-audit" id="source-audit">Querying the initial source inventory…</div>
+            <a class="source-catalog-link" href="data/parcel-source-adapters.json" target="_blank" rel="noreferrer">Connector registry ↗</a>
+            <a class="source-catalog-link" href="data/parcel-source-country-audit.json" target="_blank" rel="noreferrer">Source audit by country ↗</a>
+            <a class="source-catalog-link" href="data/openaddresses-global-parcel-sources.json" target="_blank" rel="noreferrer">Global OpenAddresses parcel catalog ↗</a>
+          <div class="import-caveat">A country without an adapter or with restricted access appears as pending; zero results does not mean that no parcels exist.</div>
+        </section>
+      </aside>
+
+      <section class="map-area">
+        <div class="map-toolbar">
+          <div class="map-context"><span class="map-kicker">GLOBAL VIEW</span><strong id="map-title">20 markets · 22 airports</strong></div>
+          <div class="map-actions"><button class="map-action" id="show-all-button" title="Show all airports"><span aria-hidden="true">◎</span> Global view</button><button class="map-action" id="clear-iso-button" title="Remove isochrones">Clear layers</button></div>
+        </div>
+        <div id="map" aria-label="World map of airports"></div>
+        <div class="map-legend" id="map-legend">
+          <div class="legend-item"><span class="legend-marker operational-marker"></span> Operational</div>
+          <div class="legend-item"><span class="legend-marker project-marker"></span> Under construction</div>
+          <div class="legend-item"><span class="legend-marker new-marker"></span> New airport</div>
+          <div class="legend-divider"></div>
+          <div class="legend-item"><span class="legend-line"></span> Calculated isochrone</div>
+          <div class="legend-item"><span class="legend-parcel"></span> Parcel touching the contour</div>
+        </div>
+        <div class="map-attribution-note">Reference points · approximate project location · © OpenStreetMap</div>
+
+        <section class="parcel-panel">
+          <div class="parcel-panel-head">
+            <div><div class="table-kicker">SPATIAL INTERSECTION</div><h2>Parcels touching the isochrone lines <span class="result-count" id="parcel-count">0</span></h2></div>
+            <div class="table-tools"><span id="parcel-source-label">No source loaded</span><button id="export-csv-button" class="export-button" disabled>↓ Export CSV</button></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Reference / ID</th><th>Area</th><th>Contours touched</th><th>Approximate center</th><th>Source data</th></tr></thead>
+              <tbody id="parcel-table-body"><tr class="empty-row"><td colspan="5"><div class="empty-state"><span class="empty-icon">▧</span><strong>Parcels will appear here</strong><span>Select an airport and calculate isochrones to extract the available data.</span></div></td></tr></tbody>
+            </table>
+          </div>
+          <div class="table-footnote" id="table-footnote">Areas are calculated from the geometry. They do not validate title, availability or legal boundaries.</div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/@turf/turf@7.2.0/turf.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

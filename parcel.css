@@ -1,0 +1,19 @@
+.auto-source-status {
+  margin: 8px 0;
+  padding: 7px 8px;
+  border: 1px solid #e0eee7;
+  border-radius: 5px;
+  background: #eef7f2;
+  color: #27694f;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.legend-parcel {
+  display: inline-block;
+  width: 11px;
+  height: 8px;
+  border: 1px solid #2b7656;
+  border-radius: 1px;
+  background: rgba(54, 166, 107, 0.28);
+}

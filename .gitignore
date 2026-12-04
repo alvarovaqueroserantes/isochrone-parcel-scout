@@ -1,0 +1,30 @@
+# Extracted parcel geometries and all SQLite sidecars remain local.
+*.sqlite*
+*.db
+*.db-*
+
+# Credentials and machine-local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+secrets.*
+
+# Downloaded source datasets and caches
+/data/cache/
+/data/source-cache/
+/cache/
+
+# Python and tool caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Runtime output and OS files
+*.log
+.DS_Store
+Thumbs.db
